@@ -90,6 +90,8 @@ class WatchMediaPlayer(WatchProfileEntity, MediaPlayerEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         attrs = {k: self.profile.get(k) for k in ATTRIBUTES}
         attrs.update({k: (self.coordinator.data or {}).get(k) for k in SERVER_ATTRIBUTES})
+        if self.coordinator.supports_breaks:       # absent on an older server: the card hides its break buttons
+            attrs["break"] = self.coordinator.data["break"]
         return attrs
 
     async def async_media_pause(self) -> None:

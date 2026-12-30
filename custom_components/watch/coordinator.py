@@ -32,18 +32,25 @@ class WatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise ConfigEntryAuthFailed from err
         except WatchConnectionError as err:
             raise UpdateFailed(f"Cannot reach Watch: {err}") from err
-        playing = any(p.get("state") == "playing" for p in data.get("profiles", []))
-        self.update_interval = POLL_PLAYING if playing else POLL_IDLE
+        # During a break too: it often ends in chat, and the videos then carry on.
+        busy = data.get("break") or any(p.get("state") == "playing" for p in data.get("profiles", []))
+        self.update_interval = POLL_PLAYING if busy else POLL_IDLE
         return data
 
     @property
     def profiles(self) -> dict[str, dict[str, Any]]:
         return {p["id"]: p for p in (self.data or {}).get("profiles", [])}
 
-    async def async_command(self, command: str, profile: str | None = None, minutes: int | None = None) -> None:
+    @property
+    def supports_breaks(self) -> bool:
+        """False for a Watch server from before /eat and /dress were in its API."""
+        return "break" in (self.data or {})
+
+    async def async_command(self, command: str, profile: str | None = None, minutes: int | None = None,
+                            break_name: str | None = None) -> None:
         """Send a command; raise HomeAssistantError with the server's reason. Refresh soon after."""
         try:
-            await self.api.command(command, profile, minutes)
+            await self.api.command(command, profile, minutes, break_name)
         except WatchCommandError as err:
             raise HomeAssistantError(f"Watch refused {command}: {err.reason}") from err
         except WatchAuthError as err:

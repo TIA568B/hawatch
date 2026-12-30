@@ -1,4 +1,4 @@
-"""Sensors: per profile (session, today, time left) and on the server (timer end, requests waiting)."""
+"""Sensors: per profile (session, today, time left) and on the server (timer end, requests waiting, bedtime)."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ PROFILE_SENSORS = (
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     coordinator = entry.runtime_data
-    async_add_entities([WatchTimerEnds(coordinator), WatchPendingRequests(coordinator)])
+    async_add_entities([WatchTimerEnds(coordinator), WatchPendingRequests(coordinator), WatchBedtime(coordinator)])
     setup_profile_entities(entry, hass, async_add_entities,
                            lambda c, pid: [WatchProfileSensor(c, pid, d) for d in PROFILE_SENSORS])
 
@@ -83,3 +83,16 @@ class WatchPendingRequests(WatchServerEntity, SensorEntity):
     @property
     def native_value(self) -> int | None:
         return self.server.get("pending_count")
+
+
+class WatchBedtime(WatchServerEntity, SensorEntity):
+    """The /bedtime setting: a 24-hour time on the server's clock, or "off"."""
+
+    _attr_translation_key = "bedtime"
+
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "bedtime")
+
+    @property
+    def native_value(self) -> str:
+        return self.server.get("bedtime_time") or "off"

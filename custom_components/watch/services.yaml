@@ -40,3 +40,17 @@ add_bonus_minutes:
           max: 480
           unit_of_measurement: min
           mode: box
+
+start_break:
+  fields:
+    break_name:
+      required: true
+      example: eat
+      selector:
+        select:
+          translation_key: break_name
+          options:
+            - eat
+            - dress
+
+end_break:

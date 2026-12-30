@@ -51,11 +51,30 @@
         "minutes": {"name": "Minutes", "description": "1 to 1440. Default 30."}
       }
     },
+    "start_break": {
+      "name": "Start a break",
+      "description": "Pause videos for every child and show the break's screen until the break ends. Same as /eat and /dress in chat. A new break replaces the one in progress.",
+      "fields": {
+        "break_name": {"name": "Break", "description": "Meal time or getting dressed."}
+      }
+    },
+    "end_break": {
+      "name": "End the break",
+      "description": "End the break in progress. A video that was playing carries on."
+    },
     "add_bonus_minutes": {
       "name": "Add bonus minutes",
       "description": "Give this child extra watch time for today only. Same as /time add in chat.",
       "fields": {
         "minutes": {"name": "Minutes", "description": "1 to 480."}
+      }
+    }
+  },
+  "selector": {
+    "break_name": {
+      "options": {
+        "eat": "Meal time",
+        "dress": "Getting dressed"
       }
     }
   },
@@ -67,7 +86,8 @@
       "edu_time_left": {"name": "Learning time left"},
       "fun_time_left": {"name": "Fun time left"},
       "timer_ends": {"name": "Sleep timer ends"},
-      "pending_requests": {"name": "Requests waiting"}
+      "pending_requests": {"name": "Requests waiting"},
+      "bedtime": {"name": "Bedtime"}
     },
     "binary_sensor": {
       "bedtime_mode": {"name": "Bedtime mode"},
@@ -78,7 +98,9 @@
       "cancel_timer": {"name": "Cancel sleep timer"}
     },
     "switch": {
-      "app_closed": {"name": "App closed"}
+      "app_closed": {"name": "App closed"},
+      "break_eat": {"name": "Meal time"},
+      "break_dress": {"name": "Getting dressed"}
     }
   }
 }

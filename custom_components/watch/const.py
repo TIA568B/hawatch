@@ -14,4 +14,5 @@ REFRESH_AFTER_COMMAND_SEC = 2
 REQUEST_TIMEOUT_SEC = 15
 
 DEFAULT_KILL_MINUTES = 30
+BREAKS = ("eat", "dress")       # /eat and /dress in chat
 CARD_URL = "/watch/watch-card.js"

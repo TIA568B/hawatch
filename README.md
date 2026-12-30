@@ -1,6 +1,6 @@
 # Watch for Home Assistant
 
-See what a child is watching in [Watch](https://github.com/TIA568B/watch) from Home Assistant, and control it: pause or play, a random video, a sleep timer, close the app. You get a media player tile per child, sensors, buttons, services and a Lovelace card.
+See what a child is watching in [Watch](https://github.com/TIA568B/watch) from Home Assistant, and control it: pause or play, a random video, a sleep timer, a meal-time or get-dressed break, close the app. You get a media player tile per child, sensors, buttons, services and a Lovelace card.
 
 This is a **local polling** integration. It talks to your own Watch server over your home network or Tailscale. Do not expose that API to the internet.
 
@@ -38,9 +38,11 @@ In the Watch `docker-compose.yml`, enable the `ha_token` secret and `BRG_HA_TOKE
 
 Enter the **server address** (for example `https://watch.your-tailnet.ts.net`), the **token**, and whether to verify the TLS certificate. A wrong token, an unreachable server and a server with the API off each show their own message.
 
-Per child you get a media player (title, channel, thumbnail, position, pause, play, next = random video), sensors for session length, watched today and time left, and a random-video button. On the server device: sleep timer end, requests waiting, bedtime mode, app closed, a cancel-timer button and an **App closed** switch.
+Per child you get a media player (title, channel, thumbnail, position, pause, play, next = random video), sensors for session length, watched today and time left, and a random-video button. On the server device: sleep timer end, requests waiting, the bedtime setting, bedtime mode, app closed, a cancel-timer button, and switches for **App closed**, **Meal time** and **Getting dressed**.
 
-Services: `watch.set_timer`, `watch.kill`, `watch.cancel_timer`, `watch.add_bonus_minutes`.
+The last two are `/eat` and `/dress`: videos pause and show EAT! or GET DRESSED until you turn the switch off. One runs at a time. They need a Watch server with breaks in its Home Assistant API; on an older one the switches are unavailable.
+
+Services: `watch.set_timer`, `watch.kill`, `watch.cancel_timer`, `watch.start_break` (`break_name`: `eat` or `dress`), `watch.end_break`, `watch.add_bonus_minutes`.
 
 ## The card
 
@@ -55,7 +57,7 @@ It holds no token: it only calls HA services.
 
 ## Limits
 
-HA polls every 10 seconds while something plays and every 60 seconds otherwise. A video in a hidden browser tab may show as idle. A `play` from HA may start muted on a tablet that blocks autoplay with sound. HA cannot push a child past a limit: `play` is still refused by the time limits, `/kill` and bedtime mode.
+HA polls every 10 seconds while something plays or a break is on and every 60 seconds otherwise. A video in a hidden browser tab may show as idle. A `play` from HA may start muted on a tablet that blocks autoplay with sound. HA cannot push a child past a limit: `play` is still refused by the time limits, `/kill`, a break and bedtime mode.
 
 ## Licence
 

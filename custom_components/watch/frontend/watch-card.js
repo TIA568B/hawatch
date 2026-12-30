@@ -19,6 +19,7 @@ const WATCH_STYLE = `
   .times { display: flex; color: var(--secondary-text-color); font-size: 0.9em; }
   .facts { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--secondary-text-color); font-size: 0.9em; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row[hidden] { display: none; }
   .label { color: var(--secondary-text-color); font-size: 0.85em; margin-right: 4px; }
   button { font: inherit; cursor: pointer; padding: 8px 12px; border-radius: 8px; min-height: 36px;
            border: 1px solid var(--divider-color); background: var(--card-background-color);
@@ -37,6 +38,9 @@ const WATCH_STYLE = `
     .label { margin: 0; }
   }
 `;
+
+// The breaks of Watch: name -> [button, status line]
+const WATCH_BREAKS = {eat: ['\u{1F37D}\uFE0F Eat', 'Meal time'], dress: ['\u{1F455} Get dressed', 'Getting dressed']};
 
 function ksFormatClock(sec) {
   sec = Math.max(0, Math.floor(sec || 0));
@@ -166,9 +170,20 @@ class WatchCard extends HTMLElement {
     this._cancel = this._button('Cancel', '', () => this._call('watch', 'cancel_timer', {}, true));
     sleep.append(this._cancel);
 
+    // Breaks: a press starts one, a press on the running one ends it.
+    this._breakRow = this._el('div', 'row');
+    this._breakRow.append(this._el('span', 'label', 'Break'));
+    this._breaks = {};
+    Object.keys(WATCH_BREAKS).forEach((name) => {
+      this._breaks[name] = this._button('', '', () => (this._attrs().break === name
+        ? this._call('watch', 'end_break', {}, true)
+        : this._call('watch', 'start_break', {break_name: name}, true)));
+      this._breakRow.append(this._breaks[name]);
+    });
+
     this._killRow = this._el('div', 'row');
     this._msg = this._el('div', 'msg');
-    wrap.append(top, this._barWrap, times, this._facts, controls, sleep, this._killRow, this._msg);
+    wrap.append(top, this._barWrap, times, this._facts, controls, sleep, this._breakRow, this._killRow, this._msg);
     card.append(wrap);
     root.append(style, card);
     this._built = true;
@@ -241,12 +256,14 @@ class WatchCard extends HTMLElement {
       this._channel.textContent = this._config ? this._config.entity : '';
       this._status.textContent = '';
       this._img.hidden = true;
+      this._breakRow.hidden = true;
       [this._playPause, this._random].forEach((b) => { b.disabled = true; });
       return;
     }
     const a = s.attributes || {};
     const live = s.state === 'playing' || s.state === 'paused';
     const off = s.state === 'off';
+    const onBreak = WATCH_BREAKS[a.break];
     const unavailable = s.state === 'unavailable' || s.state === 'unknown';
     this._title.textContent = live ? (a.media_title || '') : (a.friendly_name || '');
     this._channel.textContent = live ? (a.media_artist || '') : '';
@@ -258,10 +275,18 @@ class WatchCard extends HTMLElement {
     }
     this._status.textContent = unavailable ? 'Cannot reach Watch'
       : off ? 'App closed' + (a.killed_until ? ' until ' + ksHourMinute(a.killed_until) : '')
+      : onBreak ? onBreak[1]
       : live ? '' : 'Not playing';
     this._playPause.textContent = s.state === 'playing' ? 'Pause' : 'Play';
-    this._playPause.disabled = !live;
-    this._random.disabled = !live;
+    // During a break Watch refuses play and random; pause still works.
+    this._playPause.disabled = !live || (!!onBreak && s.state !== 'playing');
+    this._random.disabled = !live || !!onBreak;
+    this._breakRow.hidden = !('break' in a);       // an older Watch server, or unavailable
+    Object.keys(WATCH_BREAKS).forEach((name) => {
+      const on = a.break === name;
+      this._breaks[name].textContent = on ? 'End: ' + WATCH_BREAKS[name][1] : WATCH_BREAKS[name][0];
+      this._breaks[name].className = on ? 'primary' : '';
+    });
     this._session.textContent = typeof a.session_seconds === 'number' ? 'Watching for ' + ksFormatSpan(a.session_seconds) : '';
     this._left.textContent = typeof a.remaining_seconds === 'number' ? ksFormatSpan(a.remaining_seconds) + ' left' : '';
     this._timerInfo.textContent = a.timer === 'running' && a.timer_ends_at ? 'Sleep timer at ' + ksHourMinute(a.timer_ends_at)
@@ -277,6 +302,6 @@ if (!window.customCards.some((c) => c.type === 'watch-card')) {
   window.customCards.push({
     type: 'watch-card',
     name: 'Watch',
-    description: 'What a child is watching, with pause, random video, sleep timer and close the app.',
+    description: 'What a child is watching, with pause, random video, sleep timer, breaks and close the app.',
   });
 }

@@ -63,12 +63,15 @@ class WatchApi:
             raise WatchConnectionError(f"unexpected answer ({status})")
         return body
 
-    async def command(self, command: str, profile: str | None = None, minutes: int | None = None) -> dict[str, Any]:
+    async def command(self, command: str, profile: str | None = None, minutes: int | None = None,
+                      break_name: str | None = None) -> dict[str, Any]:
         payload: dict[str, Any] = {"command": command}
         if profile is not None:
             payload["profile"] = profile
         if minutes is not None:
             payload["minutes"] = minutes
+        if break_name is not None:
+            payload["break_name"] = break_name
         status, body = await self._request("POST", "/api/ha/command", json=payload)
         if status == 200 and isinstance(body, dict):
             return body

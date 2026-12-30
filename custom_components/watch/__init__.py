@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import voluptuous as vol
 
@@ -17,7 +18,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.loader import async_get_integration
 
 from .api import WatchApi
-from .const import CARD_URL, CONF_TOKEN, CONF_URL, CONF_VERIFY_SSL, DEFAULT_KILL_MINUTES, DOMAIN
+from .const import BREAKS, CARD_URL, CONF_TOKEN, CONF_URL, CONF_VERIFY_SSL, DEFAULT_KILL_MINUTES, DOMAIN
 from .coordinator import WatchCoordinator
 
 PLATFORMS = [Platform.MEDIA_PLAYER, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.SWITCH]
@@ -28,9 +29,13 @@ MINUTES_DAY = vol.All(vol.Coerce(int), vol.Range(min=1, max=1440))
 SERVICE_SET_TIMER = "set_timer"
 SERVICE_KILL = "kill"
 SERVICE_CANCEL_TIMER = "cancel_timer"
+SERVICE_START_BREAK = "start_break"
+SERVICE_END_BREAK = "end_break"
 SET_TIMER_SCHEMA = vol.Schema({vol.Required("minutes"): MINUTES_DAY})
 KILL_SCHEMA = vol.Schema({vol.Optional("minutes", default=DEFAULT_KILL_MINUTES): MINUTES_DAY})
 CANCEL_SCHEMA = vol.Schema({})
+START_BREAK_SCHEMA = vol.Schema({vol.Required("break_name"): vol.In(BREAKS)})
+END_BREAK_SCHEMA = vol.Schema({})
 
 
 def _coordinators(hass: HomeAssistant) -> list[WatchCoordinator]:
@@ -44,25 +49,35 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(card), False)])
     add_extra_js_url(hass, f"{CARD_URL}?v={integration.version}")
 
-    async def _run(call: ServiceCall, command: str, minutes: int | None) -> None:
+    async def _run(command: str, **fields: Any) -> None:
         coordinators = _coordinators(hass)
         if not coordinators:
             raise ServiceValidationError("Watch is not set up")
+        if command.startswith("break_") and not all(c.supports_breaks for c in coordinators):
+            raise ServiceValidationError("This Watch server is too old for breaks. Update it first")
         for coordinator in coordinators:
-            await coordinator.async_command(command, minutes=minutes)
+            await coordinator.async_command(command, **fields)
 
     async def set_timer(call: ServiceCall) -> None:
-        await _run(call, "timer", call.data["minutes"])
+        await _run("timer", minutes=call.data["minutes"])
 
     async def kill(call: ServiceCall) -> None:
-        await _run(call, "kill", call.data["minutes"])
+        await _run("kill", minutes=call.data["minutes"])
 
     async def cancel_timer(call: ServiceCall) -> None:
-        await _run(call, "timer_cancel", None)
+        await _run("timer_cancel")
+
+    async def start_break(call: ServiceCall) -> None:
+        await _run("break_start", break_name=call.data["break_name"])
+
+    async def end_break(call: ServiceCall) -> None:
+        await _run("break_end")
 
     hass.services.async_register(DOMAIN, SERVICE_SET_TIMER, set_timer, SET_TIMER_SCHEMA)
     hass.services.async_register(DOMAIN, SERVICE_KILL, kill, KILL_SCHEMA)
     hass.services.async_register(DOMAIN, SERVICE_CANCEL_TIMER, cancel_timer, CANCEL_SCHEMA)
+    hass.services.async_register(DOMAIN, SERVICE_START_BREAK, start_break, START_BREAK_SCHEMA)
+    hass.services.async_register(DOMAIN, SERVICE_END_BREAK, end_break, END_BREAK_SCHEMA)
     return True
 
 
