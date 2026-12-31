@@ -59,6 +59,15 @@ It holds no token: it only calls HA services.
 
 HA polls every 10 seconds while something plays or a break is on and every 60 seconds otherwise. A video in a hidden browser tab may show as idle. A `play` from HA may start muted on a tablet that blocks autoplay with sound. HA cannot push a child past a limit: `play` is still refused by the time limits, `/kill`, a break and bedtime mode.
 
+## Development
+
+Tests need Python 3.13 or newer.
+
+```bash
+pip install -r requirements-test.txt
+python -m pytest
+```
+
 ## Licence
 
 MIT, as Watch.
