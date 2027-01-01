@@ -1,6 +1,8 @@
 """Sensors, binary sensors, buttons, the kill switch, the services, unavailable and unload."""
 
+import json
 from datetime import timedelta
+from pathlib import Path
 
 import aiohttp
 import pytest
@@ -12,6 +14,10 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from .conftest import COMMAND_URL, make_state, serve, setup_entry
+
+VERSION = json.loads(
+    (Path(__file__).parents[1] / "custom_components/watch/manifest.json").read_text()
+)["version"]
 
 
 def value(hass, entity_id):
@@ -162,7 +168,7 @@ async def test_card_is_served_and_loaded_with_a_version(hass, entry, mock_api, c
     (configs,) = card.paths.call_args.args
     assert configs[0].url_path == "/watch/watch-card.js"
     assert configs[0].path.endswith("frontend/watch-card.js")
-    card.add_js.assert_called_once_with(hass, "/watch/watch-card.js?v=0.3.0")
+    card.add_js.assert_called_once_with(hass, f"/watch/watch-card.js?v={VERSION}")
 
 
 async def test_removing_the_entry_removes_devices_and_entities(hass, entry, mock_api):
